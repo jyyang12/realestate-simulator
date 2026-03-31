@@ -1,0 +1,1145 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>_JYY | 적정 매매가 시뮬레이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f; --surface:#111118; --surface2:#1a1a24; --surface3:#20202e;
+  --border:#2a2a3a; --accent:#e8ff47; --accent2:#ff6b35;
+  --text:#f0f0f0; --text-dim:#aaaabc; --text-muted:#666677;
+  --green:#4ade80; --blue:#60a5fa; --amber:#f59e0b; --red:#f87171;
+  --radius:12px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans KR',sans-serif;font-size:15px;min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;z-index:0;opacity:0.5;}
+.page{display:none;position:relative;z-index:1;}
+.page.active{display:block;}
+
+/* INPUT */
+.wrap{max-width:1100px;margin:0 auto;padding:0 28px;}
+header{padding:34px 0 24px;border-bottom:1px solid var(--border);margin-bottom:30px;}
+.header-inner{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;}
+.logo{width:50px;height:50px;background:var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;}
+h1{font-size:clamp(22px,4vw,34px);font-weight:900;letter-spacing:-1.5px;line-height:1.1;}
+h1 span{color:var(--accent);}
+.subtitle{color:var(--text-dim);font-size:14px;font-weight:300;margin-top:6px;}
+.input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding-bottom:32px;}
+@media(max-width:960px){.input-grid{grid-template-columns:1fr 1fr;}}
+@media(max-width:600px){.input-grid{grid-template-columns:1fr;}}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px;}
+.card.span2{grid-column:span 2;}.card.span3{grid-column:span 3;}
+@media(max-width:960px){.card.span2,.card.span3{grid-column:span 1;}}
+.card-label{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--accent);margin-bottom:13px;padding-bottom:8px;border-bottom:1px solid rgba(232,255,71,0.12);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.field{display:flex;flex-direction:column;gap:5px;}
+.field.full{grid-column:1/-1;}
+label{font-size:12px;color:var(--text-dim);font-weight:500;}
+input[type=number],select{background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:10px 12px;border-radius:7px;font-size:14px;font-family:'DM Mono',monospace;width:100%;transition:border-color 0.2s;outline:none;}
+input[type=number]:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,255,71,0.07);}
+select option{background:#111118;}
+.hint{font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.loan-hint{display:block;font-size:11px;font-family:'DM Mono',monospace;color:var(--blue);margin-top:3px;min-height:16px;}
+.note{font-size:12px;color:var(--text-muted);background:rgba(245,158,11,0.07);border:1px solid rgba(245,158,11,0.2);border-radius:6px;padding:8px 10px;margin-top:7px;line-height:1.6;}
+.note strong{color:var(--amber);}
+.price-presets{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px;}
+.preset-btn{padding:6px 11px;border-radius:6px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);font-size:12px;cursor:pointer;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;}
+.preset-btn:hover,.preset-btn.on{border-color:var(--accent);color:var(--accent);background:rgba(232,255,71,0.08);}
+.loan-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;}
+.loan-tab{padding:6px 12px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;}
+.loan-tab.active{background:rgba(232,255,71,0.1);border-color:var(--accent);color:var(--accent);}
+.loan-tab-content{display:none;}.loan-tab-content.active{display:block;}
+.loan-inner{background:var(--surface2);border:1px solid var(--border);border-radius:9px;padding:13px;}
+.loan-inner-title{font-size:13px;font-weight:700;color:var(--text-dim);margin-bottom:10px;display:flex;align-items:center;gap:7px;}
+.lbadge{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;}
+.lb-m{background:rgba(96,165,250,0.15);color:var(--blue);}
+.lb-c{background:rgba(74,222,128,0.15);color:var(--green);}
+.lb-x{background:rgba(245,158,11,0.15);color:var(--amber);}
+.toggle-row{display:flex;align-items:center;gap:8px;padding:6px 0 3px;}
+.toggle-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent);cursor:pointer;}
+.toggle-row label{cursor:pointer;font-size:13px;color:var(--text-dim);}
+
+/* Sliders */
+.slider-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;}
+@media(max-width:700px){.slider-grid{grid-template-columns:1fr;}}
+.sbox{border-radius:10px;padding:14px;border:1px solid;}
+.sbox.bear{background:rgba(248,113,113,0.05);border-color:rgba(248,113,113,0.25);}
+.sbox.base{background:rgba(96,165,250,0.05);border-color:rgba(96,165,250,0.25);}
+.sbox.bull{background:rgba(74,222,128,0.05);border-color:rgba(74,222,128,0.25);}
+.sbox-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:2px;}
+.sbox-name{font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;}
+.sbox.bear .sbox-name{color:rgba(248,113,113,0.8);}
+.sbox.base .sbox-name{color:rgba(96,165,250,0.8);}
+.sbox.bull .sbox-name{color:rgba(74,222,128,0.8);}
+.sbox-rate{font-family:'DM Mono',monospace;font-size:20px;font-weight:700;letter-spacing:-1px;}
+.sbox.bear .sbox-rate{color:var(--red);}
+.sbox.base .sbox-rate{color:var(--blue);}
+.sbox.bull .sbox-rate{color:var(--green);}
+.sbox-compound{font-size:11px;font-family:'DM Mono',monospace;margin-bottom:10px;line-height:1.6;}
+.sbox.bear .sbox-compound{color:rgba(248,113,113,0.6);}
+.sbox.base .sbox-compound{color:rgba(96,165,250,0.6);}
+.sbox.bull .sbox-compound{color:rgba(74,222,128,0.6);}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:3px;outline:none;cursor:pointer;border:none;padding:0;}
+.sbox.bear input[type=range]{background:linear-gradient(to right,var(--red) 0%,var(--red) var(--pct,50%),var(--border) var(--pct,50%));}
+.sbox.base input[type=range]{background:linear-gradient(to right,var(--blue) 0%,var(--blue) var(--pct,50%),var(--border) var(--pct,50%));}
+.sbox.bull input[type=range]{background:linear-gradient(to right,var(--green) 0%,var(--green) var(--pct,50%),var(--border) var(--pct,50%));}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;cursor:pointer;border:2px solid var(--bg);transition:transform 0.15s;}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.2);}
+.sbox.bear input[type=range]::-webkit-slider-thumb{background:var(--red);}
+.sbox.base input[type=range]::-webkit-slider-thumb{background:var(--blue);}
+.sbox.bull input[type=range]::-webkit-slider-thumb{background:var(--green);}
+.sbox-minmax{display:flex;justify-content:space-between;margin-top:5px;}
+.sbox-minmax span{font-size:10px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.region-ref-box{margin-top:14px;padding-top:12px;border-top:1px solid var(--border);}
+.region-ref-title{font-size:11px;color:var(--text-muted);margin-bottom:8px;font-weight:600;}
+.region-ref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(185px,1fr));gap:6px;}
+.rref{font-size:11px;padding:6px 10px;border-radius:6px;background:var(--surface2);border:1px solid var(--border);color:var(--text-muted);line-height:1.5;}
+.rref strong{color:var(--text-dim);}
+.rref .rref-region{font-size:10px;font-weight:700;letter-spacing:0.5px;margin-bottom:2px;text-transform:uppercase;color:var(--accent);opacity:0.7;}
+.cta-area{grid-column:1/-1;display:flex;justify-content:center;padding-top:4px;}
+.cta-btn{padding:15px 60px;background:var(--accent);color:#0a0a0f;border:none;border-radius:10px;font-size:16px;font-weight:900;font-family:'Noto Sans KR',sans-serif;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;gap:9px;}
+.cta-btn:hover{background:#d4eb30;transform:translateY(-2px);box-shadow:0 8px 24px rgba(232,255,71,0.2);}
+.cta-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;box-shadow:none;}
+.spinner{width:17px;height:17px;border:2px solid rgba(0,0,0,0.3);border-top-color:#000;border-radius:50%;animation:spin 0.7s linear infinite;display:none;}
+.cta-btn.loading .spinner{display:block;}.cta-btn.loading .btn-text{opacity:0.6;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* RESULT */
+.result-page{padding-bottom:80px;}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:13px 0;position:sticky;top:0;z-index:100;}
+.topbar-inner{max-width:1100px;margin:0 auto;padding:0 28px;display:flex;align-items:center;gap:14px;}
+.back-btn{display:flex;align-items:center;gap:6px;padding:7px 14px;border-radius:7px;border:1px solid var(--border);background:var(--surface2);color:var(--text-dim);font-size:13px;font-weight:600;cursor:pointer;transition:all 0.15s;font-family:'Noto Sans KR',sans-serif;}
+.back-btn:hover{border-color:var(--accent);color:var(--accent);}
+.topbar-title{font-size:15px;font-weight:700;}
+.topbar-time{margin-left:auto;font-size:12px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.chips-bar{background:var(--surface2);border-bottom:1px solid var(--border);padding:10px 0;}
+.chips-inner{max-width:1100px;margin:0 auto;padding:0 28px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;}
+.chip{display:flex;align-items:center;gap:4px;font-size:12px;}
+.chip .cl{color:var(--text-muted);}.chip .cv{color:var(--text);font-family:'DM Mono',monospace;font-weight:500;}
+.r-wrap{max-width:1100px;margin:0 auto;padding:26px 28px 0;}
+.sec{margin-bottom:20px;}
+.sec-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--text-muted);margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border);}
+
+/* Afford */
+.afford-hero{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:20px;}
+@media(max-width:700px){.afford-hero{grid-template-columns:1fr;}}
+.abox{border-radius:var(--radius);padding:18px 20px;border:1px solid;}
+.abox.safe{border-color:var(--green);background:rgba(74,222,128,0.06);}
+.abox.lim{border-color:var(--amber);background:rgba(245,158,11,0.06);}
+.abox.cap{border-color:var(--blue);background:rgba(96,165,250,0.06);}
+.abox .ab-tag{font-size:10px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;margin-bottom:7px;}
+.abox.safe .ab-tag{color:var(--green);}.abox.lim .ab-tag{color:var(--amber);}.abox.cap .ab-tag{color:var(--blue);}
+.abox .ab-val{font-family:'DM Mono',monospace;font-size:clamp(18px,3vw,26px);font-weight:700;letter-spacing:-1px;margin-bottom:4px;}
+.abox.safe .ab-val{color:var(--green);}.abox.lim .ab-val{color:var(--amber);}.abox.cap .ab-val{color:var(--blue);}
+.abox .ab-sub{font-size:12px;color:var(--text-muted);line-height:1.5;}
+
+/* Tables */
+.tbl-wrap{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:6px;}
+table.dt{width:100%;border-collapse:collapse;font-size:13px;}
+table.dt thead tr{background:var(--surface2);}
+table.dt th{padding:10px 12px;font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);text-align:right;border-bottom:2px solid var(--border);white-space:nowrap;}
+table.dt th:first-child{text-align:left;}
+table.dt td{padding:11px 12px;border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;text-align:right;white-space:nowrap;}
+table.dt td:first-child{font-family:'Noto Sans KR',sans-serif;font-weight:700;font-size:14px;text-align:left;}
+table.dt tr:last-child td{border-bottom:none;}
+table.dt tr:hover td{background:rgba(255,255,255,0.015);}
+
+/* Loan breakdown cards */
+.lb-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:6px;}
+.lb-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.lb-card-header{background:var(--surface2);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);}
+.lb-price{font-size:16px;font-weight:700;}
+.lb-total{font-family:'DM Mono',monospace;font-size:18px;font-weight:700;color:var(--accent);}
+.lb-total-label{font-size:11px;color:var(--text-muted);text-align:right;margin-top:2px;}
+.lb-body{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
+.lb-cell{padding:13px 14px;border-right:1px solid var(--border);}
+.lb-cell:last-child{border-right:none;}
+.lb-cell-label{font-size:10px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--text-muted);margin-bottom:6px;display:flex;align-items:center;gap:5px;}
+.lb-cell-val{font-family:'DM Mono',monospace;font-size:15px;font-weight:500;margin-bottom:3px;}
+.lb-cell-sub{font-size:11px;color:var(--text-muted);font-family:'DM Mono',monospace;}
+.badge-m{background:rgba(96,165,250,0.15);color:var(--blue);padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;}
+.badge-c{background:rgba(74,222,128,0.15);color:var(--green);padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;}
+.badge-x{background:rgba(245,158,11,0.15);color:var(--amber);padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;}
+.badge-tot{background:rgba(232,255,71,0.15);color:var(--accent);padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;}
+
+/* Traffic light */
+.tl{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:700;}
+.tl.safe{background:rgba(74,222,128,0.12);color:var(--green);}
+.tl.tight{background:rgba(245,158,11,0.12);color:var(--amber);}
+.tl.danger{background:rgba(248,113,113,0.12);color:var(--red);}
+.tl .dot{width:6px;height:6px;border-radius:50%;}
+.tl.safe .dot{background:var(--green);}.tl.tight .dot{background:var(--amber);}.tl.danger .dot{background:var(--red);}
+
+/* Year tabs */
+.yr-tabs{display:flex;gap:1px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:3px;width:fit-content;margin-bottom:12px;}
+.yr-tab{padding:5px 18px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--text-muted);font-family:'Noto Sans KR',sans-serif;transition:all 0.15s;}
+.yr-tab.on{background:var(--surface3);color:var(--text);}
+
+/* AI */
+.ai-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
+@media(max-width:800px){.ai-grid{grid-template-columns:1fr;}}
+.ai-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;}
+.ai-label{font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:11px;padding-bottom:9px;border-bottom:1px solid var(--border);}
+.ai-prose{font-size:14px;line-height:1.85;color:var(--text-dim);white-space:pre-wrap;word-break:keep-all;}
+.ai-prose strong{color:var(--text);font-weight:700;}
+.footnote{font-size:11px;color:var(--text-muted);padding:4px 2px 14px;line-height:1.6;}
+.loading-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:60px 40px;text-align:center;}
+.streaming-indicator{display:inline-block;width:7px;height:14px;background:var(--accent);border-radius:2px;animation:blink 0.8s step-end infinite;vertical-align:middle;margin-left:3px;}
+.error-card{background:rgba(248,113,113,0.08);border:1px solid rgba(248,113,113,0.3);border-radius:var(--radius);padding:20px;font-size:14px;color:var(--red);}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+::-webkit-scrollbar{width:6px;}::-webkit-scrollbar-track{background:var(--bg);}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<!-- INPUT PAGE -->
+<div id="page-input" class="page active">
+<div class="wrap">
+  <header>
+    <div class="header-inner">
+      <div class="logo">🏠</div>
+      <div>
+        <div style="font-family:'DM Mono',monospace;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:2px;margin-bottom:4px;">_JYY</div>
+        <h1>적정 매매가 <span>시뮬레이터</span></h1>
+        <p class="subtitle">내 조건에서 살 수 있는 한도 + 가격대별 월상환·세금·자산변화 비교 분석</p>
+      </div>
+    </div>
+  </header>
+  <div class="input-grid">
+
+    <div class="card">
+      <div class="card-label">💼 소득</div>
+      <div class="form-row">
+        <div class="field"><label>본인 연봉</label><input type="number" id="salary1" min="0" placeholder="6000"><span class="hint">만원</span></div>
+        <div class="field"><label>배우자 연봉</label><input type="number" id="salary2" min="0" placeholder="0"><span class="hint">만원 (없으면 0)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">💰 자기자본</div>
+      <div class="form-row">
+        <div class="field"><label>본인 보유 현금</label><input type="number" id="cash" min="0" placeholder="15000"><span class="hint">만원</span></div>
+        <div class="field"><label>부모님 지원 가능</label><input type="number" id="parentCash" min="0" placeholder="0" oninput="onParent(this)"><span class="hint">만원 (없으면 0)</span></div>
+      </div>
+      <div class="note" id="parentNote" style="display:none">⚠️ <strong>증여세</strong> — 직계존속 공제한도 10년 <strong>5,000만원</strong>. 초과분 10~50% 세율.</div>
+      <div style="margin-top:10px;">
+        <div class="field"><label>전세 보증금 (회수 가능)</label><input type="number" id="jeonse" min="0" placeholder="30000"><span class="hint">만원 (없으면 0)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">🏘️ 지역 · 규제</div>
+      <div class="form-row">
+        <div class="field"><label>희망 지역</label>
+          <select id="region" onchange="applyRegionDefaults(this.value)">
+            <option value="서울 강남권">서울 강남권</option>
+            <option value="서울 비강남권" selected>서울 비강남권</option>
+            <option value="하남·위례">하남·위례</option>
+            <option value="수도권 1기 신도시">수도권 1기 신도시</option>
+            <option value="수도권 2기 신도시">수도권 2기 신도시</option>
+            <option value="지방 광역시">지방 광역시</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>LTV 적용</label>
+          <select id="ltv" onchange="onLtvChange()">
+            <option value="40">40% — 규제지역 일반</option>
+            <option value="50" selected>50% — 일반 (기본)</option>
+            <option value="60">60% — 비규제지역</option>
+            <option value="70">70% — 비규제 / 생애최초</option>
+          </select>
+          <span class="hint" id="ltvCapHint" style="color:var(--amber);"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card span2">
+      <div class="card-label">🔢 비교할 매매 가격대</div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px;">프리셋으로 빠르게 입력하거나 직접 입력하세요. 주담대 금액을 직접 입력하면 LTV가 자동 역산됩니다.</p>
+      <div class="price-presets">
+        <button class="preset-btn" onclick="applyPreset([40000,50000,60000,70000],this)">4~7억</button>
+        <button class="preset-btn" onclick="applyPreset([50000,70000,90000,110000],this)">5~11억</button>
+        <button class="preset-btn" onclick="applyPreset([60000,80000,100000,120000],this)">6~12억</button>
+        <button class="preset-btn" onclick="applyPreset([80000,100000,120000,150000],this)">8~15억</button>
+        <button class="preset-btn" onclick="applyPreset([100000,130000,160000,200000],this)">10~20억</button>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px 12px;align-items:end;margin-top:4px;">
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding-bottom:2px;">매매가</div>
+        <div style="font-size:11px;font-weight:700;color:var(--blue);padding-bottom:2px;">주담대 금액 <span style="font-weight:400;color:var(--text-muted)">(직접 입력 가능)</span></div>
+        <div style="font-size:11px;font-weight:700;color:var(--text-muted);padding-bottom:2px;">실질 LTV</div>
+        <div class="field" style="margin:0"><label>가격 ①</label><input type="number" id="p1" min="0" placeholder="50000" oninput="onPriceChange(1)"><span class="hint">만원</span></div>
+        <div class="field" style="margin:0"><label>&nbsp;</label><input type="number" id="l1" min="0" placeholder="자동계산" oninput="onLoanChange(1)" style="border-color:rgba(96,165,250,0.4)"><span class="hint">만원</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--blue);padding-bottom:2px;" id="ltv1">—</div>
+        <div class="field" style="margin:0"><label>가격 ②</label><input type="number" id="p2" min="0" placeholder="70000" oninput="onPriceChange(2)"><span class="hint">만원</span></div>
+        <div class="field" style="margin:0"><label>&nbsp;</label><input type="number" id="l2" min="0" placeholder="자동계산" oninput="onLoanChange(2)" style="border-color:rgba(96,165,250,0.4)"><span class="hint">만원</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--blue);padding-bottom:2px;" id="ltv2">—</div>
+        <div class="field" style="margin:0"><label>가격 ③</label><input type="number" id="p3" min="0" placeholder="90000" oninput="onPriceChange(3)"><span class="hint">만원</span></div>
+        <div class="field" style="margin:0"><label>&nbsp;</label><input type="number" id="l3" min="0" placeholder="자동계산" oninput="onLoanChange(3)" style="border-color:rgba(96,165,250,0.4)"><span class="hint">만원</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--blue);padding-bottom:2px;" id="ltv3">—</div>
+        <div class="field" style="margin:0"><label>가격 ④</label><input type="number" id="p4" min="0" placeholder="110000" oninput="onPriceChange(4)"><span class="hint">만원</span></div>
+        <div class="field" style="margin:0"><label>&nbsp;</label><input type="number" id="l4" min="0" placeholder="자동계산" oninput="onLoanChange(4)" style="border-color:rgba(96,165,250,0.4)"><span class="hint">만원</span></div>
+        <div style="font-family:'DM Mono',monospace;font-size:13px;color:var(--blue);padding-bottom:2px;" id="ltv4">—</div>
+      </div>
+    </div>
+
+    <div class="card span3">
+      <div class="card-label">📈 집값 시나리오 설정</div>
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:14px;">
+        <div>
+          <p style="font-size:13px;color:var(--text-dim);margin-bottom:4px;">지역 선택 시 실거래 기반 기본값이 자동 적용됩니다. 슬라이더로 직접 조정하세요.</p>
+          <p style="font-size:12px;color:var(--text-muted);"><strong style="color:var(--text-dim)">연평균 명목 상승률(%)</strong> — 복리 계산됩니다.</p>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);">현재 지역: <strong id="curRegion" style="color:var(--text-dim)">서울 비강남권</strong></span>
+      </div>
+      <div class="slider-grid">
+        <div class="sbox bear">
+          <div class="sbox-top"><span class="sbox-name">🔴 보수적</span><span class="sbox-rate" id="bearDisp">-1.0%</span></div>
+          <div class="sbox-compound" id="bearCmp">연 -1.0% → 5년 -4.9% / 10년 -9.6%</div>
+          <input type="range" id="bearSlider" min="-5" max="3" step="0.5" value="-1" oninput="refreshSliders()">
+          <div class="sbox-minmax"><span>-5%</span><span>0%</span><span>+3%</span></div>
+        </div>
+        <div class="sbox base">
+          <div class="sbox-top"><span class="sbox-name">🔵 중립</span><span class="sbox-rate" id="baseDisp">+3.5%</span></div>
+          <div class="sbox-compound" id="baseCmp">연 +3.5% → 5년 +18.8% / 10년 +41.1%</div>
+          <input type="range" id="baseSlider" min="0" max="8" step="0.5" value="3.5" oninput="refreshSliders()">
+          <div class="sbox-minmax"><span>0%</span><span>+4%</span><span>+8%</span></div>
+        </div>
+        <div class="sbox bull">
+          <div class="sbox-top"><span class="sbox-name">🟢 낙관</span><span class="sbox-rate" id="bullDisp">+7.0%</span></div>
+          <div class="sbox-compound" id="bullCmp">연 +7.0% → 5년 +40.3% / 10년 +96.7%</div>
+          <input type="range" id="bullSlider" min="2" max="15" step="0.5" value="7" oninput="refreshSliders()">
+          <div class="sbox-minmax"><span>+2%</span><span>+8%</span><span>+15%</span></div>
+        </div>
+      </div>
+      <div class="region-ref-box">
+        <div class="region-ref-title">📍 지역별 참고 데이터 (과거 10년 실거래 기반 추정치 · 미래 보장 아님)</div>
+        <div class="region-ref-grid" id="regionRefGrid"></div>
+      </div>
+    </div>
+
+    <div class="card span3">
+      <div class="card-label">🏦 금융 조건</div>
+      <div class="loan-tabs">
+        <button class="loan-tab active" onclick="switchTab('mt',this)">🏦 주담대</button>
+        <button class="loan-tab" onclick="switchTab('ct',this)">🏢 사내대출</button>
+        <button class="loan-tab" onclick="switchTab('xt',this)">💳 신용대출</button>
+      </div>
+      <div class="loan-tab-content active" id="tab-mt">
+        <div class="loan-inner">
+          <div class="loan-inner-title">주택담보대출 <span class="lbadge lb-m">주담대</span></div>
+          <div class="form-row">
+            <div class="field"><label>주담대 금리</label><input type="number" id="mRate" min="0" placeholder="3.8" step="0.1"><span class="hint">% (기본 3.8%)</span></div>
+            <div class="field"><label>대출 만기</label><select id="mTerm"><option value="30" selected>30년</option><option value="20">20년</option><option value="40">40년</option></select></div>
+            <div class="field full"><label>상환 방식</label><select id="mType"><option value="equal" selected>원리금균등상환</option><option value="principal">원금균등상환</option><option value="bullet">만기일시상환</option></select></div>
+          </div>
+        </div>
+      </div>
+      <div class="loan-tab-content" id="tab-ct">
+        <div class="loan-inner">
+          <div class="loan-inner-title">사내대출 <span class="lbadge lb-c">회사 복지</span></div>
+          <div class="toggle-row"><input type="checkbox" id="useC" onchange="tdToggle('cDetail',this.checked)"><label for="useC">사내대출 사용 예정</label></div>
+          <div id="cDetail" style="display:none;margin-top:10px;">
+            <div class="form-row">
+              <div class="field"><label>한도</label><input type="number" id="cAmt" min="0" placeholder="5000"><span class="hint">만원</span></div>
+              <div class="field"><label>금리</label><input type="number" id="cRate" min="0" placeholder="1.5" step="0.1"><span class="hint">%</span></div>
+              <div class="field full"><label>만기 (균등분할상환)</label><select id="cTerm"><option value="6">6년</option><option value="8" selected>8년</option><option value="10">10년</option></select></div>
+            </div>
+            <div class="note">💡 DSR 합산 대상. <strong>퇴직 시 즉시 상환</strong> 조건 반드시 확인.</div>
+          </div>
+        </div>
+      </div>
+      <div class="loan-tab-content" id="tab-xt">
+        <div class="loan-inner">
+          <div class="loan-inner-title">신용대출 <span class="lbadge lb-x">추가 자금</span></div>
+          <div class="toggle-row"><input type="checkbox" id="useX" onchange="tdToggle('xDetail',this.checked)"><label for="useX">신용대출 사용 예정</label></div>
+          <div id="xDetail" style="display:none;margin-top:10px;">
+            <div class="form-row">
+              <div class="field"><label>금액</label><input type="number" id="xAmt" min="0" placeholder="3000"><span class="hint">만원</span></div>
+              <div class="field"><label>금리</label><input type="number" id="xRate" min="0" placeholder="5.5" step="0.1"><span class="hint">%</span></div>
+              <div class="field full"><label>만기</label><select id="xTerm"><option value="1">1년</option><option value="3" selected>3년</option><option value="5">5년</option><option value="7">7년</option></select></div>
+            </div>
+            <div class="note">⚠️ 주담대 DSR에 <strong>합산</strong>. 주담대 실행 전 받으면 주담대 한도 감소.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cta-area">
+      <button class="cta-btn" id="analyzeBtn" onclick="run()">
+        <span class="btn-text">📊 가격대별 분석 시작</span>
+        <div class="spinner"></div>
+      </button>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- RESULT PAGE -->
+<div id="page-result" class="page result-page">
+  <div class="topbar">
+    <div class="topbar-inner">
+      <button class="back-btn" onclick="goBack()">← 조건 수정</button>
+      <span style="font-family:'DM Mono',monospace;font-size:11px;font-weight:700;color:var(--text-muted);letter-spacing:1.5px;">_JYY</span>
+      <span style="color:var(--border)">|</span>
+      <span class="topbar-title">🏠 적정 매매가 시뮬레이터</span>
+      <span class="topbar-time" id="resTime"></span>
+    </div>
+  </div>
+  <div class="chips-bar"><div class="chips-inner" id="chipsInner"></div></div>
+  <div class="r-wrap" id="rWrap">
+    <div class="loading-card">
+      <div style="font-size:38px;margin-bottom:16px;">⚙️</div>
+      <div style="color:var(--text-dim);font-size:16px;font-weight:500;">분석 중...<span class="streaming-indicator"></span></div>
+      <div style="color:var(--text-muted);font-size:13px;margin-top:8px;">한도 · 월상환 · 세금 · 자산변화 계산 중</div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ═══ REGION DATA ═══ */
+const REGION_DATA = {
+  '서울 강남권':       {bear:-0.5,base:5.0,bull:9.0, refs:['10년 연평균 +7~8% (강남·서초·송파 실거래)','최대 조정폭 -15~20% (2008·2022)','핵심지 하방 강해 보수도 소폭 하락 가정']},
+  '서울 비강남권':     {bear:-1.0,base:3.5,bull:7.0, refs:['10년 연평균 +4~6% (노원·마포·성동 등)','2022~23 강북 최대 낙폭 -20~25%','공급·인구 변화 반영해 중립 낮게 설정']},
+  '하남·위례':         {bear:-1.5,base:3.0,bull:6.5, refs:['위례신도시 2014년 이후 연평균 +4~5%','3기 신도시 공급 리스크 반영','GTX 인프라 완성 시 상방 여지']},
+  '수도권 1기 신도시': {bear:-2.0,base:2.5,bull:5.5, refs:['분당·일산 등 10년 연평균 +2~4%','재건축 기대 vs 노후화·인구유출','선도지구 선정 여부에 따라 크게 달라짐']},
+  '수도권 2기 신도시': {bear:-1.0,base:3.0,bull:6.5, refs:['판교·광교·동탄 10년 연평균 +4~6%','업무지구 인접 수요 안정적','공급 과잉 시 조정 가능성 내포']},
+  '지방 광역시':       {bear:-3.0,base:1.5,bull:4.0, refs:['부산·대구 등 10년 연평균 +1~3%','인구 유출 장기 하방 압력','지역별 편차 매우 큼']},
+};
+
+/* ═══ SLIDER ═══ */
+function cr(r,y){return (Math.pow(1+r/100,y)-1)*100;}
+function sg(v){return (v>=0?'+':'')+v.toFixed(1);}
+
+function refreshSliders(){
+  const b=parseFloat(document.getElementById('bearSlider').value);
+  const m=parseFloat(document.getElementById('baseSlider').value);
+  const u=parseFloat(document.getElementById('bullSlider').value);
+  document.getElementById('bearDisp').textContent=sg(b)+'%';
+  document.getElementById('baseDisp').textContent=sg(m)+'%';
+  document.getElementById('bullDisp').textContent=sg(u)+'%';
+  document.getElementById('bearCmp').textContent='연 '+sg(b)+'% → 5년 '+sg(cr(b,5))+'% / 10년 '+sg(cr(b,10))+'%';
+  document.getElementById('baseCmp').textContent='연 +'+m+'% → 5년 +'+cr(m,5).toFixed(1)+'% / 10년 +'+cr(m,10).toFixed(1)+'%';
+  document.getElementById('bullCmp').textContent='연 +'+u+'% → 5년 +'+cr(u,5).toFixed(1)+'% / 10년 +'+cr(u,10).toFixed(1)+'%';
+  ['bear','base','bull'].forEach(function(k){
+    var el=document.getElementById(k+'Slider');
+    var pct=((parseFloat(el.value)-parseFloat(el.min))/(parseFloat(el.max)-parseFloat(el.min))*100).toFixed(1);
+    el.style.setProperty('--pct',pct+'%');
+  });
+}
+
+function applyRegionDefaults(region){
+  var d=REGION_DATA[region]; if(!d) return;
+  document.getElementById('bearSlider').value=d.bear;
+  document.getElementById('baseSlider').value=d.base;
+  document.getElementById('bullSlider').value=d.bull;
+  document.getElementById('curRegion').textContent=region;
+  refreshSliders();
+  updateLtvCapHint();
+  [1,2,3,4].forEach(function(n){onPriceChange(n);});
+  document.getElementById('regionRefGrid').innerHTML=
+    Object.entries(REGION_DATA).map(function(e){
+      var r=e[0],dat=e[1];
+      return '<div class="rref" style="'+(r===region?'border-color:rgba(232,255,71,0.3);background:rgba(232,255,71,0.04);':'')+'">'
+        +'<div class="rref-region">'+r+'</div>'+dat.refs[0]+'</div>';
+    }).join('');
+}
+
+/* ═══ LTV & LOAN PREVIEW ═══ */
+var METRO_REGIONS=['서울 강남권','서울 비강남권','하남·위례','수도권 1기 신도시','수도권 2기 신도시'];
+
+function getLoanCap(region,price){
+  if(METRO_REGIONS.indexOf(region)<0) return 999999;
+  if(price<=150000) return 60000;
+  if(price<=250000) return 40000;
+  return 20000;
+}
+
+function calcEffectiveLoan(price,ltvPct,region){
+  return Math.min(Math.round(price*ltvPct/100), getLoanCap(region,price));
+}
+
+function updateLtvCapHint(){
+  var region=document.getElementById('region').value;
+  var hint=document.getElementById('ltvCapHint');
+  if(METRO_REGIONS.indexOf(region)>=0){
+    hint.textContent='⚠️ 수도권: 15억 이하 최대 6억 / 15~25억 4억 / 25억↑ 2억 상한 적용';
+  } else {
+    hint.textContent='';
+  }
+}
+
+function onLtvChange(){
+  updateLtvCapHint();
+  [1,2,3,4].forEach(function(n){onPriceChange(n);});
+}
+
+function onPriceChange(n){
+  var price=parseFloat(document.getElementById('p'+n).value)||0;
+  var ltv=parseFloat(document.getElementById('ltv').value)||50;
+  var region=document.getElementById('region').value;
+  var lEl=document.getElementById('l'+n);
+  var tvEl=document.getElementById('ltv'+n);
+  if(price>0){
+    var eff=calcEffectiveLoan(price,ltv,region);
+    var effLtv=(eff/price*100).toFixed(1);
+    var capped=(Math.round(price*ltv/100)>eff);
+    lEl.value=eff;
+    tvEl.textContent=effLtv+'%'+(capped?' ⚠️한도':'');
+    tvEl.style.color='var(--blue)';
+  } else {
+    lEl.value='';
+    tvEl.textContent='—';
+    tvEl.style.color='var(--blue)';
+  }
+}
+
+function onLoanChange(n){
+  var price=parseFloat(document.getElementById('p'+n).value)||0;
+  var loan=parseFloat(document.getElementById('l'+n).value)||0;
+  var tvEl=document.getElementById('ltv'+n);
+  if(price>0&&loan>0){
+    var c=(loan/price*100).toFixed(1);
+    tvEl.textContent=c+'%';
+    tvEl.style.color=parseFloat(c)>70?'var(--red)':'var(--blue)';
+  } else {
+    tvEl.textContent='—';
+    tvEl.style.color='var(--blue)';
+  }
+}
+
+/* ═══ UI HELPERS ═══ */
+function switchTab(id,btn){
+  document.querySelectorAll('.loan-tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.loan-tab-content').forEach(function(c){c.classList.remove('active');});
+  btn.classList.add('active');
+  document.getElementById('tab-'+id).classList.add('active');
+}
+function tdToggle(id,show){document.getElementById(id).style.display=show?'block':'none';}
+function onParent(el){document.getElementById('parentNote').style.display=parseFloat(el.value)>0?'block':'none';}
+function applyPreset(arr,btn){
+  ['p1','p2','p3','p4'].forEach(function(id,i){document.getElementById(id).value=arr[i]||'';});
+  document.querySelectorAll('.preset-btn').forEach(function(b){b.classList.remove('on');});
+  btn.classList.add('on');
+  [1,2,3,4].forEach(function(n){onPriceChange(n);});
+}
+function goBack(){
+  document.getElementById('page-result').classList.remove('active');
+  document.getElementById('page-input').classList.add('active');
+  window.scrollTo(0,0);
+}
+function switchYr(yr){
+  document.getElementById('tbl5').style.display=yr===5?'block':'none';
+  document.getElementById('tbl10').style.display=yr===10?'block':'none';
+  document.querySelectorAll('.yr-tab').forEach(function(t){t.classList.remove('on');});
+  document.getElementById('yrBtn'+yr).classList.add('on');
+}
+
+/* ═══ MATH ═══ */
+function fmt(v,d){
+  d=d!==undefined?d:1;
+  var abs=Math.abs(v),s=v<0?'-':'';
+  if(abs>=10000) return s+(abs/10000).toFixed(d).replace(/\.0+$/,'')+'억';
+  return s+Math.round(abs).toLocaleString()+'만';
+}
+function fmtF(v){
+  var abs=Math.abs(v),s=v<0?'-':'';
+  if(abs>=10000){var e=Math.floor(abs/10000),r=Math.round(abs%10000);return r===0?s+e.toLocaleString()+'억원':s+e.toLocaleString()+'억 '+r.toLocaleString()+'만원';}
+  return s+Math.round(abs).toLocaleString()+'만원';
+}
+function fmtM(v){return Math.round(v).toLocaleString()+'만원';}
+function pct(v){return v.toFixed(1)+'%';}
+
+function calcMonthly(pMan,rPct,yrs,type){
+  var P=pMan*10000,r=rPct/100/12,n=yrs*12;
+  if(type==='bullet') return Math.round(P*r/10000);
+  if(type==='principal') return Math.round((P/n+P*r)/10000);
+  if(r===0) return Math.round(P/n/10000);
+  return Math.round(P*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1)/10000);
+}
+
+function calcRemain(pMan,rPct,yrs,type,paid){
+  if(type==='bullet') return pMan;
+  var P=pMan*10000,r=rPct/100/12,n=yrs*12,k=Math.min(paid,yrs)*12;
+  if(r===0) return Math.round(P*(1-k/n)/10000);
+  return Math.round(P*(Math.pow(1+r,n)-Math.pow(1+r,k))/(Math.pow(1+r,n)-1)/10000);
+}
+
+// n회차 이자액 (원리금균등)
+function calcNthInterest(pMan,rPct,termYrs,type,nth){
+  var P=pMan*10000,r=rPct/100/12,n=termYrs*12;
+  if(type==='bullet') return Math.round(P*r/10000);
+  if(r===0) return 0;
+  var pmt=P*(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1);
+  var remain=P*Math.pow(1+r,nth-1)-pmt*(Math.pow(1+r,nth-1)-1)/r;
+  return Math.round(remain*r/10000);
+}
+
+// yearN년차 월 평균 원금/이자
+function calcYearSplit(pMan,rPct,termYrs,type,yearN){
+  if(pMan<=0) return {principal:0,interest:0};
+  var monthly=calcMonthly(pMan,rPct,termYrs,type);
+  if(type==='bullet') return {principal:0,interest:monthly};
+  var start=(yearN-1)*12+1,end=Math.min(yearN*12,termYrs*12);
+  if(start>termYrs*12) return {principal:monthly,interest:0};
+  var totalInt=0,count=0;
+  for(var m=start;m<=end;m++){totalInt+=calcNthInterest(pMan,rPct,termYrs,type,m);count++;}
+  if(count===0) return {principal:monthly,interest:0};
+  var avgInt=Math.round(totalInt/count);
+  return {principal:monthly-avgInt,interest:avgInt};
+}
+
+// 기간 내 납부 이자 총액
+function calcInterestPaid(pMan,rPct,yrs,type,calcYrs){
+  var monthly=calcMonthly(pMan,rPct,yrs,type);
+  var actualYrs=Math.min(calcYrs,yrs);
+  var totalPaid=monthly*actualYrs*12;
+  var principalPaid=pMan-calcRemain(pMan,rPct,yrs,type,actualYrs);
+  return Math.max(0,totalPaid-principalPaid);
+}
+
+function calcAcqTax(p){
+  if(p<=60000) return Math.round(p*0.010);
+  if(p<=90000) return Math.round(p*0.020);
+  return Math.round(p*0.030);
+}
+
+function calcHoldTax(p){
+  var g=p*0.60,jaesan=0;
+  if(g<=6000) jaesan=Math.round(g*0.001);
+  else if(g<=15000) jaesan=Math.round(6+(g-6000)*0.0015);
+  else if(g<=30000) jaesan=Math.round(19.5+(g-15000)*0.0025);
+  else jaesan=Math.round(57+(g-30000)*0.004);
+  var excess=g-120000,jonbu=0;
+  if(excess>0&&excess<=30000) jonbu=Math.round(excess*0.006);
+  else if(excess>30000&&excess<=60000) jonbu=Math.round(excess*0.008);
+  else if(excess>60000) jonbu=Math.round(excess*0.010);
+  return {jaesan:jaesan,jonbu:jonbu,total:jaesan+jonbu+Math.round(jaesan*0.20)};
+}
+
+function dsrLv(dsr){
+  if(dsr<=40) return {cls:'safe',icon:'🟢',label:'안전'};
+  if(dsr<=55) return {cls:'tight',icon:'🟡',label:'빡빡'};
+  return {cls:'danger',icon:'🔴',label:'무리'};
+}
+
+function calcAfford(totalCash,totalIncome,fixed,ltv,cAmt,xAmt,mRate,mTerm,mType,region){
+  var maxM=totalIncome*0.40/12-fixed;
+  var r=mRate/100/12,n=mTerm*12;
+  var factor=mType==='bullet'?r:(r===0?1/n:(r*Math.pow(1+r,n))/(Math.pow(1+r,n)-1));
+  var maxLoan=maxM>0?Math.round((maxM*10000/factor)/10000):0;
+  var maxByDSR=Math.round(maxLoan/(ltv/100)/1000)*1000;
+  var maxByCapital=0;
+  for(var p=10000;p<=500000;p+=1000){
+    if(p*(1-ltv/100)-cAmt-xAmt+calcAcqTax(p)>totalCash){maxByCapital=p-1000;break;}
+    maxByCapital=p;
+  }
+  // 수도권 상한 적용
+  var capByRegion=METRO_REGIONS.indexOf(region)>=0?60000:999999;
+  return {
+    maxByDSR:Math.min(maxByDSR,capByRegion/(ltv/100)*100),
+    maxByCapital:maxByCapital,
+    maxSafe:Math.min(Math.min(maxByDSR,maxByCapital), capByRegion/(ltv/100)*100)
+  };
+}
+
+/* ═══ RUN ═══ */
+var G=null;
+
+async function run(){
+  var btn=document.getElementById('analyzeBtn');
+  var salary1=parseFloat(document.getElementById('salary1').value)||0;
+  var salary2=parseFloat(document.getElementById('salary2').value)||0;
+  var cash=parseFloat(document.getElementById('cash').value)||0;
+  var parent=parseFloat(document.getElementById('parentCash').value)||0;
+  var jeonse=parseFloat(document.getElementById('jeonse').value)||0;
+  var region=document.getElementById('region').value;
+  var ltv=parseFloat(document.getElementById('ltv').value);
+  var prices=['p1','p2','p3','p4'].map(function(id){return parseFloat(document.getElementById(id).value)||0;}).filter(function(v){return v>0;});
+  var mRate=parseFloat(document.getElementById('mRate').value)||3.8;
+  var mTerm=parseInt(document.getElementById('mTerm').value);
+  var mType=document.getElementById('mType').value;
+  var useC=document.getElementById('useC').checked;
+  var cAmt=useC?(parseFloat(document.getElementById('cAmt').value)||0):0;
+  var cRate=useC?(parseFloat(document.getElementById('cRate').value)||1.5):0;
+  var cTerm=useC?parseInt(document.getElementById('cTerm').value):8;
+  var useX=document.getElementById('useX').checked;
+  var xAmt=useX?(parseFloat(document.getElementById('xAmt').value)||0):0;
+  var xRate=useX?(parseFloat(document.getElementById('xRate').value)||5.5):0;
+  var xTerm=useX?parseInt(document.getElementById('xTerm').value):3;
+  var bearRate=parseFloat(document.getElementById('bearSlider').value);
+  var baseRate=parseFloat(document.getElementById('baseSlider').value);
+  var bullRate=parseFloat(document.getElementById('bullSlider').value);
+
+  if(!salary1||!cash||prices.length<2){alert('본인 연봉, 보유 현금, 비교 가격(최소 2개)을 입력해주세요.');return;}
+
+  btn.classList.add('loading');btn.disabled=true;
+  document.getElementById('page-input').classList.remove('active');
+  document.getElementById('page-result').classList.add('active');
+  window.scrollTo(0,0);
+  document.getElementById('resTime').textContent=new Date().toLocaleDateString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+
+  var totalIncome=salary1+salary2;
+  var totalCash=cash+parent+jeonse;
+  var cMonthly=useC&&cAmt>0?calcMonthly(cAmt,cRate,cTerm,'equal'):0;
+  var xMonthly=useX&&xAmt>0?calcMonthly(xAmt,xRate,xTerm,'equal'):0;
+  var fixedMonthly=cMonthly+xMonthly;
+  var rate1=mRate+1.5,rate2=mRate+3.0;
+  var afford=calcAfford(totalCash,totalIncome,fixedMonthly,ltv,cAmt,xAmt,mRate,mTerm,mType,region);
+
+  function mul(r,y){return Math.pow(1+r/100,y);}
+
+  // 가격별 대출금액 (직접입력 우선, 없으면 LTV+지역한도)
+  var loanAmounts=['p1','p2','p3','p4'].map(function(pid,i){
+    var p=parseFloat(document.getElementById(pid).value)||0;
+    var lv=parseFloat(document.getElementById('l'+(i+1)).value)||0;
+    return p>0?(lv>0?lv:calcEffectiveLoan(p,ltv,region)):0;
+  }).filter(function(_,i){return (parseFloat(document.getElementById('p'+(i+1)).value)||0)>0;});
+
+  var rows=prices.map(function(p,pi){
+    var loan=loanAmounts[pi]!==undefined?loanAmounts[pi]:calcEffectiveLoan(p,ltv,region);
+    var tax=calcAcqTax(p);
+    var hold=calcHoldTax(p);
+    var short=(p-loan-cAmt-xAmt)+tax-totalCash;
+    var mBase=calcMonthly(loan,mRate,mTerm,mType);
+    var m1=calcMonthly(loan,rate1,mTerm,mType);
+    var m2=calcMonthly(loan,rate2,mTerm,mType);
+    var totalM=mBase+fixedMonthly;
+    var dsr=(totalM*12)/totalIncome*100;
+
+    // 원금/이자 (1년차, 5년차, 10년차)
+    var sp1=calcYearSplit(loan,mRate,mTerm,mType,1);
+    var sp5=calcYearSplit(loan,mRate,mTerm,mType,5);
+    var sp10=calcYearSplit(loan,mRate,mTerm,mType,10);
+
+    // 잔여대출
+    var rem5=calcRemain(loan,mRate,mTerm,mType,5)+(useC&&cAmt>0?calcRemain(cAmt,cRate,cTerm,'equal',5):0)+(useX&&xAmt>0?calcRemain(xAmt,xRate,xTerm,'equal',Math.min(5,xTerm)):0);
+    var rem10=calcRemain(loan,mRate,mTerm,mType,10)+(useC&&cAmt>0?calcRemain(cAmt,cRate,cTerm,'equal',10):0)+(useX&&xAmt>0?calcRemain(xAmt,xRate,xTerm,'equal',Math.min(10,xTerm)):0);
+
+    // 납부 이자
+    var int5=calcInterestPaid(loan,mRate,mTerm,mType,5)+(useC&&cAmt>0?calcInterestPaid(cAmt,cRate,cTerm,'equal',5):0)+(useX&&xAmt>0?calcInterestPaid(xAmt,xRate,xTerm,'equal',Math.min(5,xTerm)):0);
+    var int10=calcInterestPaid(loan,mRate,mTerm,mType,10)+(useC&&cAmt>0?calcInterestPaid(cAmt,cRate,cTerm,'equal',10):0)+(useX&&xAmt>0?calcInterestPaid(xAmt,xRate,xTerm,'equal',Math.min(10,xTerm)):0);
+
+    // 순지분
+    var eq5bear=Math.round(p*mul(bearRate,5)-rem5);
+    var eq5base=Math.round(p*mul(baseRate,5)-rem5);
+    var eq5bull=Math.round(p*mul(bullRate,5)-rem5);
+    var eq10bear=Math.round(p*mul(bearRate,10)-rem10);
+    var eq10base=Math.round(p*mul(baseRate,10)-rem10);
+    var eq10bull=Math.round(p*mul(bullRate,10)-rem10);
+
+    // 실질 자본이익
+    var rg5=eq5base-totalCash-int5-hold.total*5;
+    var rg10=eq10base-totalCash-int10-hold.total*10;
+
+    return {p:p,loan:loan,tax:tax,hold:hold,short:short,
+            mBase:mBase,m1:m1,m2:m2,cMonthly:cMonthly,xMonthly:xMonthly,totalM:totalM,dsr:dsr,
+            sp1:sp1,sp5:sp5,sp10:sp10,
+            rem5:rem5,rem10:rem10,int5:int5,int10:int10,
+            eq5bear:eq5bear,eq5base:eq5base,eq5bull:eq5bull,
+            eq10bear:eq10bear,eq10base:eq10base,eq10bull:eq10bull,
+            rg5:rg5,rg10:rg10};
+  });
+
+  G={salary1:salary1,salary2:salary2,totalIncome:totalIncome,cash:cash,parent:parent,jeonse:jeonse,totalCash:totalCash,
+     region:region,ltv:ltv,prices:prices,mRate:mRate,mTerm:mTerm,mType:mType,
+     useC:useC,cAmt:cAmt,cRate:cRate,cTerm:cTerm,cMonthly:cMonthly,
+     useX:useX,xAmt:xAmt,xRate:xRate,xTerm:xTerm,xMonthly:xMonthly,
+     fixedMonthly:fixedMonthly,rate1:rate1,rate2:rate2,afford:afford,rows:rows,
+     bearRate:bearRate,baseRate:baseRate,bullRate:bullRate};
+
+  // Chips
+  document.getElementById('chipsInner').innerHTML=[
+    {l:'합산 연소득',v:fmtF(totalIncome)},{l:'총 자기자본',v:fmtF(totalCash)},
+    {l:'지역',v:region},{l:'LTV',v:ltv+'%'},{l:'주담대',v:mRate+'%/'+mTerm+'년'},
+    {l:'안전 한도',v:fmtF(afford.maxSafe)},
+  ].map(function(c,i,a){
+    return '<div class="chip"><span class="cl">'+c.l+'</span><span class="cv">&nbsp;'+c.v+'</span></div>'
+      +(i<a.length-1?'<span style="color:var(--border);font-size:18px">|</span>':'');
+  }).join('');
+
+  var rowsText=rows.map(function(r){
+    return '• '+fmtF(r.p)+': 월상환 '+fmtM(r.totalM)+', DSR '+pct(r.dsr)+', 자금'+(r.short>0?'부족 '+fmtF(r.short):'여유 '+fmtF(-r.short))+', 5년후순지분(중립) '+fmtF(r.eq5base)+', 5년실질이익 '+fmtF(r.rg5);
+  }).join('\n');
+
+  var prompt='한국 부동산 재무 전문가. 아래 기반으로 적정 매매가 분석. 각 섹션 합산 400자 이내. 수치 그대로.\n\n'
+    +'연소득 '+fmtF(totalIncome)+', 자기자본 '+fmtF(totalCash)+', '+region+', LTV '+ltv+'%, 주담대 '+mRate+'%/'+mTerm+'년\n'
+    +'한도: 안전 '+fmtF(afford.maxSafe)+' / DSR최대 '+fmtF(afford.maxByDSR)+'\n'
+    +'시나리오: 보수 연'+sg(bearRate)+'% / 중립 연+'+baseRate+'% / 낙관 연+'+bullRate+'%\n'
+    +rowsText+'\n\n'
+    +'### REC\n추천: [가격] — 이유 1~2문장.\n\n'
+    +'### ONELINER\n각 가격 한 줄. "[가격] — [판단]"\n\n'
+    +'### VERDICT\nYES/NO/CONDITIONAL + 핵심 2줄.';
+
+  try {
+    // 30초 타임아웃
+    var fetchPromise=fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:600,messages:[{role:'user',content:prompt}]})
+    });
+    var timeoutPromise=new Promise(function(_,reject){
+      setTimeout(function(){reject(new Error('응답 시간이 너무 오래 걸립니다. 다시 시도해주세요.'));},30000);
+    });
+    var res=await Promise.race([fetchPromise,timeoutPromise]);
+    var data=await res.json();
+    var txt='';
+    if(data && data.content && Array.isArray(data.content)){
+      txt=data.content.map(function(b){return (b&&b.type==='text')?b.text:'';}).join('');
+    }
+    if(!txt && data && data.error){
+      throw new Error('API 오류: '+(data.error.message||''));
+    }
+    // AI 없이도 계산 결과는 표시
+    renderResult(txt||'',G);
+  } catch(e){
+    showErrWithFallback(e.message);
+  } finally {
+    btn.classList.remove('loading');btn.disabled=false;
+  }
+}
+
+/* ═══ RENDER ═══ */
+function renderResult(text,G){
+  var rows=G.rows,afford=G.afford;
+
+  function extract(tag){
+    var re=new RegExp('###\\s*'+tag+'[\\s\\S]*?(?=###|$)');
+    var m=text.match(re);
+    return m?m[0].replace(/###[^\n]+/,'').trim():'';
+  }
+  function fmtH(t){return t.replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>');}
+
+  var rec=extract('REC'),one=extract('ONELINER'),verdict=extract('VERDICT');
+
+  function tlHtml(dsr){
+    var lv=dsrLv(dsr);
+    return '<span class="tl '+lv.cls+'"><span class="dot"></span>'+lv.icon+'&nbsp;'+lv.label+'</span>';
+  }
+
+  // ① 대출별 월상환 카드
+  var lbCards=rows.map(function(r){
+    var lv=dsrLv(r.dsr);
+    var shortHtml=r.short>0
+      ? '<span style="color:var(--red)">부족 '+fmtF(r.short)+'</span>'
+      : '<span style="color:var(--green)">여유 '+fmtF(-r.short)+'</span>';
+
+    var cells='<div class="lb-cell">'
+      +'<div class="lb-cell-label"><span class="badge-m">주담대</span>&nbsp;<span style="font-size:11px;color:var(--blue);font-family:\'DM Mono\',monospace">'+fmtF(r.loan)+' 대출</span></div>'
+      +'<div class="lb-cell-val" style="color:var(--blue)">'+fmtM(r.mBase)+'</div>'
+      +'<div class="lb-cell-sub">'+G.mRate+'% / '+G.mTerm+'년 / '+(G.mType==='equal'?'원리금균등':G.mType==='principal'?'원금균등':'만기일시')+'</div>'
+      +'</div>';
+
+    // 원금/이자 분리 (1년차/5년차/10년차)
+    cells+='<div class="lb-cell" style="min-width:195px">'
+      +'<div class="lb-cell-label">월 원금 / 이자 추이</div>'
+      +'<div style="display:flex;flex-direction:column;gap:5px;margin-top:2px;">'
+      +['1년차','5년차','10년차'].map(function(label,i){
+        var sp=[r.sp1,r.sp5,r.sp10][i];
+        var iRatio=r.mBase>0?Math.round(sp.interest/r.mBase*100):0;
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">'
+          +'<span style="font-size:10px;color:var(--text-muted);width:38px">'+label+'</span>'
+          +'<span style="font-family:\'DM Mono\',monospace;font-size:12px;color:var(--green)">'+fmtM(sp.principal)+'</span>'
+          +'<span style="font-size:10px;color:var(--text-muted)">/</span>'
+          +'<span style="font-family:\'DM Mono\',monospace;font-size:12px;color:var(--red)">'+fmtM(sp.interest)+'</span>'
+          +'<span style="font-size:10px;color:var(--text-muted)">이자'+iRatio+'%</span>'
+          +'</div>';
+      }).join('')
+      +'</div>'
+      +'<div class="lb-cell-sub" style="margin-top:5px">원금(🟢) / 이자(🔴)</div>'
+      +'</div>';
+
+    if(G.useC&&G.cAmt>0) cells+='<div class="lb-cell">'
+      +'<div class="lb-cell-label"><span class="badge-c">사내대출</span></div>'
+      +'<div class="lb-cell-val" style="color:var(--green)">'+fmtM(r.cMonthly)+'</div>'
+      +'<div class="lb-cell-sub">'+G.cRate+'% / '+G.cTerm+'년 균등 / '+fmtF(G.cAmt)+'</div>'
+      +'</div>';
+
+    if(G.useX&&G.xAmt>0) cells+='<div class="lb-cell">'
+      +'<div class="lb-cell-label"><span class="badge-x">신용대출</span></div>'
+      +'<div class="lb-cell-val" style="color:var(--amber)">'+fmtM(r.xMonthly)+'</div>'
+      +'<div class="lb-cell-sub">'+G.xRate+'% / '+G.xTerm+'년 / '+fmtF(G.xAmt)+'</div>'
+      +'</div>';
+
+    cells+='<div class="lb-cell">'
+      +'<div class="lb-cell-label"><span class="badge-tot">합계</span></div>'
+      +'<div class="lb-cell-val" style="color:var(--accent)">'+fmtM(r.totalM)+'</div>'
+      +'<div class="lb-cell-sub">DSR '+pct(r.dsr)+'&nbsp;'+tlHtml(r.dsr)+'</div>'
+      +'</div>'
+      +'<div class="lb-cell">'
+      +'<div class="lb-cell-label">자금 여유/부족</div>'
+      +'<div class="lb-cell-val" style="font-size:14px">'+shortHtml+'</div>'
+      +'<div class="lb-cell-sub">취득세 '+fmtM(r.tax)+' 포함</div>'
+      +'</div>'
+      +'<div class="lb-cell">'
+      +'<div class="lb-cell-label">금리 +1.5%p</div>'
+      +'<div class="lb-cell-val" style="color:var(--amber)">'+fmtM(r.m1)+'</div>'
+      +'<div class="lb-cell-sub">+'+fmtM(r.m1-r.mBase)+'/월</div>'
+      +'</div>'
+      +'<div class="lb-cell">'
+      +'<div class="lb-cell-label">금리 +3.0%p</div>'
+      +'<div class="lb-cell-val" style="color:var(--red)">'+fmtM(r.m2)+'</div>'
+      +'<div class="lb-cell-sub">+'+fmtM(r.m2-r.mBase)+'/월</div>'
+      +'</div>';
+
+    return '<div class="lb-card">'
+      +'<div class="lb-card-header">'
+      +'<div style="display:flex;align-items:center;gap:10px"><span class="lb-price">'+fmtF(r.p)+'</span>'+tlHtml(r.dsr)+'</div>'
+      +'<div style="text-align:right"><div class="lb-total">'+fmtM(r.totalM)+'<span style="font-size:12px;font-weight:400;color:var(--text-muted)">/월</span></div>'
+      +'<div class="lb-total-label">총 월 상환액</div></div>'
+      +'</div>'
+      +'<div class="lb-body">'+cells+'</div>'
+      +'</div>';
+  }).join('');
+
+  // ② 세금 테이블
+  var taxRows=rows.map(function(r){
+    var t5=r.hold.total*5+r.tax,t10=r.hold.total*10+r.tax;
+    return '<tr>'
+      +'<td>'+fmtF(r.p)+'</td>'
+      +'<td>'+fmtM(r.tax)+'</td>'
+      +'<td>'+fmtM(r.hold.jaesan)+'</td>'
+      +'<td style="color:'+(r.hold.jonbu>0?'var(--amber)':'var(--text-muted)')+'">'+( r.hold.jonbu>0?fmtM(r.hold.jonbu):'—')+'</td>'
+      +'<td>'+fmtM(r.hold.total)+'</td>'
+      +'<td style="color:var(--text-dim)">'+fmtM(r.hold.total*12+r.totalM*12)+'</td>'
+      +'<td style="font-size:11px;color:var(--text-muted)">'+fmtF(t5)+' / '+fmtF(t10)+'</td>'
+      +'</tr>';
+  }).join('');
+
+  // ③ 손익분기 (1~20년)
+  function realGainAt(r,yr){
+    var remM=calcRemain(r.loan,G.mRate,G.mTerm,G.mType,yr);
+    var remC=G.useC&&G.cAmt>0?calcRemain(G.cAmt,G.cRate,G.cTerm,'equal',yr):0;
+    var remX=G.useX&&G.xAmt>0?calcRemain(G.xAmt,G.xRate,G.xTerm,'equal',Math.min(yr,G.xTerm)):0;
+    var rem=remM+remC+remX;
+    var equity=Math.round(r.p*Math.pow(1+G.baseRate/100,yr)-rem);
+    var intM=calcInterestPaid(r.loan,G.mRate,G.mTerm,G.mType,yr);
+    var intC=G.useC&&G.cAmt>0?calcInterestPaid(G.cAmt,G.cRate,G.cTerm,'equal',Math.min(yr,G.cTerm)):0;
+    var intX=G.useX&&G.xAmt>0?calcInterestPaid(G.xAmt,G.xRate,G.xTerm,'equal',Math.min(yr,G.xTerm)):0;
+    return equity-G.totalCash-intM-intC-intX-r.hold.total*yr;
+  }
+
+  function beYear(r){
+    for(var y=1;y<=30;y++){if(realGainAt(r,y)>=0) return y;}
+    return null;
+  }
+
+  var beRows=rows.map(function(r){
+    var cells=[];
+    for(var y=1;y<=20;y++){
+      var gain=realGainAt(r,y);
+      var color=gain>=0?'var(--green)':'var(--red)';
+      var bg=gain>=0?'rgba(74,222,128,0.06)':'rgba(248,113,113,0.04)';
+      cells.push('<td style="color:'+color+';font-size:11px;padding:9px 5px;background:'+bg+';text-align:center">'
+        +(gain>=0?'▲':'▼')+'<br>'+fmtF(gain)+'</td>');
+    }
+    var be=beYear(r);
+    var beText=be?('<span style="color:var(--accent);font-weight:700">'+be+'년 후</span>'):'<span style="color:var(--red)">30년↑</span>';
+    return '<tr><td style="font-weight:700;font-size:14px">'+fmtF(r.p)+'</td>'+cells.join('')+'<td>'+beText+'</td></tr>';
+  }).join('');
+
+  var beThead='<thead><tr><th style="text-align:left">매매가</th>';
+  for(var y=1;y<=20;y++) beThead+='<th style="font-size:10px;padding:8px 5px">'+y+'년</th>';
+  beThead+='<th>손익분기점</th></tr></thead>';
+
+  // ④ 자산 시나리오
+  function mkAssetRows(yr){
+    return rows.map(function(r){
+      var bear=yr===5?r.eq5bear:r.eq10bear;
+      var base=yr===5?r.eq5base:r.eq10base;
+      var bull=yr===5?r.eq5bull:r.eq10bull;
+      var intTot=yr===5?r.int5:r.int10;
+      var rg=yr===5?r.rg5:r.rg10;
+      var gc=rg>=0?'var(--green)':'var(--red)';
+      return '<tr>'
+        +'<td>'+fmtF(r.p)+'</td>'
+        +'<td style="color:var(--red)">'+fmtF(bear)+'</td>'
+        +'<td style="color:var(--blue)">'+fmtF(base)+'</td>'
+        +'<td style="color:var(--green)">'+fmtF(bull)+'</td>'
+        +'<td style="color:var(--text-muted)">'+fmtF(intTot)+'</td>'
+        +'<td style="color:'+gc+';font-weight:700">'+(rg>=0?'+':'')+fmtF(rg)+'</td>'
+        +'</tr>';
+    }).join('');
+  }
+
+  function mkThead(b,m,u,yr){
+    return '<thead><tr>'
+      +'<th style="text-align:left">매매가</th>'
+      +'<th style="color:var(--red)">'+b+'</th>'
+      +'<th style="color:var(--blue)">'+m+'</th>'
+      +'<th style="color:var(--green)">'+u+'</th>'
+      +'<th>납부이자('+yr+'년)</th>'
+      +'<th>실질 자본이익</th>'
+      +'</tr></thead>';
+  }
+
+  var b5='보수적 (연'+sg(G.bearRate)+'% → 5년 '+sg(cr(G.bearRate,5))+'%)';
+  var m5='중립 (연+'+G.baseRate+'% → 5년 +'+cr(G.baseRate,5).toFixed(1)+'%)';
+  var u5='낙관 (연+'+G.bullRate+'% → 5년 +'+cr(G.bullRate,5).toFixed(1)+'%)';
+  var b10='보수적 (연'+sg(G.bearRate)+'% → 10년 '+sg(cr(G.bearRate,10))+'%)';
+  var m10='중립 (연+'+G.baseRate+'% → 10년 +'+cr(G.baseRate,10).toFixed(1)+'%)';
+  var u10='낙관 (연+'+G.bullRate+'% → 10년 +'+cr(G.bullRate,10).toFixed(1)+'%)';
+
+  var html='';
+
+  // 한도
+  html+='<div class="sec"><div class="sec-title">📏 내 조건 기준 매수 한도</div></div>'
+    +'<div class="afford-hero">'
+    +'<div class="abox safe"><div class="ab-tag">🟢 안전 한도</div><div class="ab-val">'+fmtF(afford.maxSafe)+'</div><div class="ab-sub">DSR 40% + 자기자본 동시 충족</div></div>'
+    +'<div class="abox lim"><div class="ab-tag">🟡 DSR 기준 최대</div><div class="ab-val">'+fmtF(afford.maxByDSR)+'</div><div class="ab-sub">소득 기준 최대 대출 가능 가격</div></div>'
+    +'<div class="abox cap"><div class="ab-tag">💰 자기자본 기준 최대</div><div class="ab-val">'+fmtF(afford.maxByCapital)+'</div><div class="ab-sub">취득세 포함 현금 충당 가능 최대</div></div>'
+    +'</div>';
+
+  // AI 추천
+  html+='<div class="ai-card" style="margin-bottom:20px;border-color:rgba(232,255,71,0.3);">'
+    +'<div class="ai-label">🎯 AI 적정 가격대 추천</div>'
+    +'<div class="ai-prose">'+fmtH(rec)+'</div>'
+    +'</div>';
+
+  // 월상환 카드
+  html+='<div class="sec"><div class="sec-title">💳 가격대별 월 상환액 (대출별 분리)</div></div>'
+    +'<div class="lb-cards">'+lbCards+'</div>'
+    +'<div class="footnote">🟢 DSR≤40% 안전 &nbsp;|&nbsp; 🟡 40~55% 빡빡 &nbsp;|&nbsp; 🔴 55%↑ 무리 &nbsp;|&nbsp; 금리 시나리오는 주담대 기준</div>';
+
+  // 세금
+  html+='<div class="sec"><div class="sec-title">🏛️ 취득세 + 보유세 실부담</div></div>'
+    +'<div class="tbl-wrap"><div style="overflow-x:auto;">'
+    +'<table class="dt"><thead><tr>'
+    +'<th style="text-align:left">매매가</th><th>취득세(1회)</th><th>재산세(연)</th>'
+    +'<th>종부세(연)</th><th>보유세합계(연)</th><th>연 총 실부담</th><th>누적 5yr / 10yr</th>'
+    +'</tr></thead><tbody>'+taxRows+'</tbody></table>'
+    +'</div></div>'
+    +'<div class="footnote">연 총 실부담 = 월상환×12 + 보유세 &nbsp;|&nbsp; 종부세: 공시가(시세×60%) 기준, 1주택 12억 공제</div>';
+
+  // 손익분기
+  html+='<div class="sec"><div class="sec-title">⏱️ 손익분기점 — 몇 년 뒤 팔아야 이득인가 (중립 시나리오)</div></div>'
+    +'<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text-muted);margin-bottom:12px;line-height:1.7;">'
+    +'📌 <strong style="color:var(--text-dim)">실질 자본이익 = 순지분 − 초기자기자본 − 납부이자 − 보유세누적</strong><br>'
+    +'집값이 연평균 <strong style="color:var(--blue)">+'+G.baseRate+'% (중립)</strong> 오를 때 기준입니다.'
+    +'</div>'
+    +'<div class="tbl-wrap" style="overflow-x:auto;"><table class="dt">'+beThead+'<tbody>'+beRows+'</tbody></table></div>'
+    +'<div class="footnote">▲ 실질이익 플러스 (이득) &nbsp;|&nbsp; ▼ 실질이익 마이너스 (손실) &nbsp;|&nbsp; 손익분기점: 처음 ▲ 로 전환되는 연도</div>';
+
+  // 자산 시나리오
+  html+='<div class="sec"><div class="sec-title">📈 순자산 시나리오 (주택 순지분 + 실질 자본이익)</div></div>'
+    +'<div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--text-muted);margin-bottom:12px;">'
+    +'📌 <strong style="color:var(--text-dim)">주택 순지분</strong> = 미래집값 − 잔여대출 &nbsp;|&nbsp; '
+    +'<strong style="color:var(--accent)">실질 자본이익</strong> = 순지분(중립) − 초기자기자본 '+fmtF(G.totalCash)+' − 납부이자 − 보유세누적'
+    +'</div>'
+    +'<div class="yr-tabs">'
+    +'<button class="yr-tab on" id="yrBtn5" onclick="switchYr(5)">5년 후</button>'
+    +'<button class="yr-tab" id="yrBtn10" onclick="switchYr(10)">10년 후</button>'
+    +'</div>'
+    +'<div id="tbl5">'
+    +'<div class="tbl-wrap"><div style="overflow-x:auto;">'
+    +'<table class="dt">'+mkThead(b5,m5,u5,5)+'<tbody>'+mkAssetRows(5)+'</tbody></table>'
+    +'</div></div>'
+    +'<div class="footnote">집값 시나리오: 연평균 복리 계산 &nbsp;|&nbsp; 납부이자: 5년간 이자 합계</div>'
+    +'</div>'
+    +'<div id="tbl10" style="display:none;">'
+    +'<div class="tbl-wrap"><div style="overflow-x:auto;">'
+    +'<table class="dt">'+mkThead(b10,m10,u10,10)+'<tbody>'+mkAssetRows(10)+'</tbody></table>'
+    +'</div></div>'
+    +'<div class="footnote">집값 시나리오: 연평균 복리 계산 &nbsp;|&nbsp; 납부이자: 10년간 이자 합계</div>'
+    +'</div>';
+
+  // AI 분석
+  html+='<div class="ai-grid">'
+    +'<div class="ai-card">'
+    +'<div class="ai-label">📋 가격대별 한 줄 평가</div>'
+    +'<div class="ai-prose">'+fmtH(one)+'</div>'
+    +'</div>'
+    +'<div class="ai-card" style="border-color:rgba(255,107,53,0.3);">'
+    +'<div class="ai-label" style="color:var(--accent2);">🎯 최종 결론</div>'
+    +'<div class="ai-prose">'+fmtH(verdict||text)+'</div>'
+    +'</div>'
+    +'</div>';
+
+  document.getElementById('rWrap').innerHTML=html;
+}
+
+function showCalcOnly(){if(G) renderResult('',G);}
+
+function retryAI(){
+  if(!G) return;
+  var loadHtml='<div class="loading-card"><div style="font-size:38px;margin-bottom:16px;">⚙️</div>'
+    +'<div style="color:var(--text-dim);font-size:16px;font-weight:500;">다시 분석 중...<span class="streaming-indicator"></span></div></div>';
+  document.getElementById('rWrap').innerHTML=loadHtml;
+
+  var rowsText=G.rows.map(function(r){
+    return '- '+fmtF(r.p)+': 월상환 '+fmtM(r.totalM)+', DSR '+pct(r.dsr)+', 5년후순지분 '+fmtF(r.eq5base)+', 5년실질이익 '+fmtF(r.rg5);
+  }).join('\n');
+
+  var prompt='한국 부동산 재무 전문가. 적정 매매가 분석. 400자 이내.\n'
+    +'연소득 '+fmtF(G.totalIncome)+', 자기자본 '+fmtF(G.totalCash)+', '+G.region+', LTV '+G.ltv+'%, 주담대 '+G.mRate+'%/'+G.mTerm+'년\n'
+    +'한도: 안전 '+fmtF(G.afford.maxSafe)+'\n'
+    +rowsText+'\n\n'
+    +'### REC\n추천: [가격] - 이유 1~2문장.\n\n'
+    +'### ONELINER\n각 가격 한 줄.\n\n'
+    +'### VERDICT\nYES/NO/CONDITIONAL + 핵심 2줄.';
+
+  var fp=fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:600,messages:[{role:'user',content:prompt}]})
+  });
+  var tp=new Promise(function(_,rej){setTimeout(function(){rej(new Error('응답 시간 초과'));},30000);});
+
+  Promise.race([fp,tp])
+    .then(function(res){return res.json();})
+    .then(function(data){
+      var txt='';
+      if(data&&data.content&&Array.isArray(data.content)){
+        txt=data.content.map(function(b){return (b&&b.type==='text')?b.text:'';}).join('');
+      }
+      renderResult(txt||'',G);
+    })
+    .catch(function(e){
+      showErrWithFallback(e.message);
+    });
+}
+
+function showErrWithFallback(msg){
+  var d=document.createElement('div');
+  d.className='error-card';
+
+  var p=document.createElement('div');
+  p.style.cssText='margin-bottom:14px;font-size:15px;';
+  p.textContent='❌ '+msg;
+  d.appendChild(p);
+
+  var wrap=document.createElement('div');
+  wrap.style.cssText='display:flex;gap:10px;flex-wrap:wrap;';
+
+  var b1=document.createElement('button');
+  b1.textContent='🔄 다시 시도';
+  b1.style.cssText='padding:9px 18px;background:var(--accent);color:#000;border:none;border-radius:7px;cursor:pointer;font-size:13px;font-weight:700;font-family:sans-serif;';
+  b1.onclick=function(){retryAI();};
+
+  var b2=document.createElement('button');
+  b2.textContent='📊 AI 없이 계산 결과만 보기';
+  b2.style.cssText='padding:9px 18px;background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:7px;cursor:pointer;font-size:13px;font-family:sans-serif;';
+  b2.onclick=function(){showCalcOnly();};
+
+  var b3=document.createElement('button');
+  b3.textContent='← 조건 수정';
+  b3.style.cssText='padding:9px 18px;background:var(--surface2);border:1px solid var(--border);color:var(--text-dim);border-radius:7px;cursor:pointer;font-size:13px;font-family:sans-serif;';
+  b3.onclick=function(){goBack();};
+
+  wrap.appendChild(b1); wrap.appendChild(b2); wrap.appendChild(b3);
+  d.appendChild(wrap);
+  document.getElementById('rWrap').innerHTML='';
+  document.getElementById('rWrap').appendChild(d);
+}
+/* ═══ INIT ═══ */
+document.addEventListener('DOMContentLoaded',function(){
+  applyRegionDefaults('서울 비강남권');
+  refreshSliders();
+  updateLtvCapHint();
+});
+</script>
+</body>
+</html>
